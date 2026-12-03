@@ -607,7 +607,6 @@ if Ext.IsServer() then
         end
     end
 
-    local function RemoveAllCharPassives(uuid)
     local function RemoveCharSpellPassives(uuid)
         for charIdx = 1, MAX_CHAR_SLOTS do
             for level = 1, 5 do
@@ -999,10 +998,16 @@ if Ext.IsServer() then
                 end
             end)
         end
+		
+        local ActiveSorceryCasters = {}
 
         Ext.Osiris.RegisterListener("StatusApplied", 4, "after", function(object, status, causee, storyActionID)
             if status == "KJ_SORCERYCASTING_ACTIVE" then
-                ApplyCharacterPassives(object)
+                local uuid = NormalizeUuid(object)
+                if uuid ~= nil then
+                    ActiveSorceryCasters[uuid] = true
+                    ApplyCharacterPassives(uuid)
+                end
             end
         end)
 
@@ -1010,12 +1015,34 @@ if Ext.IsServer() then
             if status == "KJ_SORCERYCASTING_ACTIVE" then
                 local uuid = NormalizeUuid(object)
                 if uuid ~= nil then
+                    -- Only clear the remembered state if the character is alive (i.e. manual toggle off)
+                    if Osi.IsDead(uuid) == 0 then
+                        ActiveSorceryCasters[uuid] = nil
+                    end
                     RemoveCharSpellPassives(uuid)
                 end
             end
         end)
 
-                end
+        Ext.Osiris.RegisterListener("Resurrected", 1, "after", function(character)
+            local uuid = NormalizeUuid(character)
+            if uuid == nil then
+                return
+            end
+
+            DelayedSingleRebuild(uuid)
+
+            if ActiveSorceryCasters[uuid] then
+                Ext.Timer.WaitFor(850, function()
+                    if Osi.HasPassive(uuid, "KJ_SorceryCasting_Passive") == 1 then
+                        Osi.RemoveStatus(uuid, "KJ_SORCERYCASTING_ACTIVE", "NULL_00000000-0000-0000-0000-000000000000")
+                        RemoveCharSpellPassives(uuid)
+                        Ext.Timer.WaitFor(100, function()
+                            Osi.ApplyStatus(uuid, "KJ_SORCERYCASTING_ACTIVE", -1, 1, uuid)
+                            ApplyCharacterPassives(uuid)
+                        end)
+                    end
+                end)
             end
         end)
 
