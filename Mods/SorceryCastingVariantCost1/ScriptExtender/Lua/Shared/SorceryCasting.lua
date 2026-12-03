@@ -608,6 +608,7 @@ if Ext.IsServer() then
     end
 
     local function RemoveAllCharPassives(uuid)
+    local function RemoveCharSpellPassives(uuid)
         for charIdx = 1, MAX_CHAR_SLOTS do
             for level = 1, 5 do
                 for slot = 1, SLOTS_PER_LEVEL do
@@ -617,6 +618,12 @@ if Ext.IsServer() then
                     end
                 end
             end
+        end
+    end
+
+    local function RemoveAllCharPassives(uuid)
+        RemoveCharSpellPassives(uuid)
+        for charIdx = 1, MAX_CHAR_SLOTS do
             for rSlot = 1, REACTION_SLOTS_PER_CHAR do
                 local rName = GetCharReactionPassiveName(charIdx, rSlot)
                 if Osi.HasPassive(uuid, rName) == 1 then
@@ -1003,7 +1010,11 @@ if Ext.IsServer() then
             if status == "KJ_SORCERYCASTING_ACTIVE" then
                 local uuid = NormalizeUuid(object)
                 if uuid ~= nil then
-                    RemoveAllCharPassives(uuid)
+                    RemoveCharSpellPassives(uuid)
+                end
+            end
+        end)
+
                 end
             end
         end)
