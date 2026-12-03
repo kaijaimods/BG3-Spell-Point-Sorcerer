@@ -582,15 +582,6 @@ if Ext.IsServer() then
         return false
     end
 
-    local function GetMaxSorcererSpellLevel(uuid)
-        local charLevel = uuid ~= nil and Osi.GetLevel(uuid) or 0
-        if charLevel == 0 then
-            return 1
-        end
-        local maxSpellLvl = math.ceil(charLevel / 2)
-        return math.floor(maxSpellLvl / 6) ~= 0 and 5 or maxSpellLvl
-    end
-
     local function GrantSorcererBundle(uuid)
         for _, passiveName in ipairs(SORCERER_BUNDLE_PASSIVES) do
             if Osi.HasPassive(uuid, passiveName) == 0 then
@@ -838,7 +829,6 @@ if Ext.IsServer() then
             end
         end
 
-        local maxSlotLevel = GetMaxSorcererSpellLevel(uuid)
         local candidateReactions = {}
         local seenInterrupts = {}
 
@@ -846,9 +836,8 @@ if Ext.IsServer() then
             local intList = SpellToDynamicInterrupts[spellName]
             if intList ~= nil then
                 for _, info in ipairs(intList) do
-                    local levelAllowed = maxSlotLevel ~= 0 and math.floor(maxSlotLevel / info.level) ~= 0
                     local hasBaseReaction = info.origInterrupt ~= nil and unlockedInterrupts[info.origInterrupt] == true
-                    if not seenInterrupts[info.interrupt] and levelAllowed and hasBaseReaction then
+                    if not seenInterrupts[info.interrupt] and hasBaseReaction then
                         seenInterrupts[info.interrupt] = true
                         local displayText = ResolveInheritedDisplayName(info.interrupt)
                         local cleanBase = string.gsub(displayText, "%s*%([Ll]evel%s*%d+%)", "")
